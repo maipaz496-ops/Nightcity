@@ -68,20 +68,19 @@
     H = canvas.height = window.innerHeight;
     buildCity();
   }
-  window.addEventListener('resize', resize);
 
   const rand = (a, b) => a + Math.random() * (b - a);
   const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const TAU = Math.PI * 2;
 
-  // ---------- city background ----------
+  // ---------- city ----------
   let city = [];
   function buildCity() {
     city = [];
     const layers = [
-      { count: 14, minH: 120, maxH: 260, color: '#0a1020', speed: 0.25, y: 0 },
-      { count: 12, minH: 80,  maxH: 200, color: '#0d1626', speed: 0.5,  y: 0 }
+      { count: 14, minH: 120, maxH: 260, color: '#0a1020' },
+      { count: 12, minH: 80,  maxH: 200, color: '#0d1626' }
     ];
     for (const layer of layers) {
       const bw = W / layer.count;
@@ -92,13 +91,12 @@
           w: bw - rand(4, 12),
           h,
           color: layer.color,
-          speed: layer.speed,
-          layer: layer.speed,
           windows: Math.floor(h / 18)
         });
       }
     }
   }
+  window.addEventListener('resize', resize);
   resize();
 
   // ---------- rain ----------
@@ -122,10 +120,8 @@
   canvas.addEventListener('mousedown', () => mouse.down = true);
   window.addEventListener('mouseup', () => mouse.down = false);
 
-  // touch controls
   let touchMove = { active: false, id: null, ox: 0, oy: 0, dx: 0, dy: 0 };
   let touchAim = { active: false, id: null, x: 0, y: 0 };
-  const isTouch = () => matchMedia('(pointer: coarse)').matches;
 
   canvas.addEventListener('touchstart', e => {
     if (state !== 'play') return;
@@ -184,10 +180,7 @@
   canvas.addEventListener('touchend', endTouch);
   canvas.addEventListener('touchcancel', endTouch);
 
-  dashBtn.addEventListener('touchstart', e => {
-    e.preventDefault();
-    tryDash();
-  });
+  dashBtn.addEventListener('touchstart', e => { e.preventDefault(); tryDash(); });
   dashBtn.addEventListener('mousedown', e => { e.preventDefault(); tryDash(); });
 
   // ---------- state ----------
@@ -217,8 +210,7 @@
       dashDir: {x:0,y:0},
       invuln: 0,
       aim: 0,
-      walk: 0,
-      color: '#0ff'
+      walk: 0
     };
   }
 
@@ -241,7 +233,6 @@
     nextWave();
   }
 
-  // ---------- waves ----------
   function nextWave() {
     wave++;
     spawnQueue = [];
@@ -283,7 +274,6 @@
     enemies.push(base);
   }
 
-  // ---------- upgrades ----------
   const UPGRADE_POOL = [
     { id:'damage',  name:'+25% daño',        desc:'Balas más letales.',            apply:p=>p.bulletDamage = Math.round(p.bulletDamage*1.25) },
     { id:'fireRate',name:'+20% cadencia',    desc:'Disparás más rápido.',          apply:p=>p.fireRate = Math.max(3, Math.round(p.fireRate*0.8)) },
@@ -339,7 +329,6 @@
     });
   }
 
-  // ---------- shooting ----------
   function shoot() {
     if (player.fireCooldown > 0) return;
     player.fireCooldown = player.fireRate;
@@ -360,7 +349,6 @@
       });
     }
     shake = Math.min(shake + 1.5, 6);
-    // muzzle particles
     for (let i = 0; i < 4; i++) {
       const a = ang + rand(-0.3, 0.3);
       particles.push({
@@ -392,7 +380,6 @@
     shake = Math.min(shake + 4, 10);
   }
 
-  // ---------- update ----------
   function update(dt) {
     time += dt;
     if (state !== 'play') {
@@ -400,10 +387,8 @@
       return;
     }
 
-    // aim
     player.aim = Math.atan2(mouse.y - player.y, mouse.x - player.x);
 
-    // movement
     let mx = 0, my = 0;
     if (keys['w'] || keys['arrowup']) my -= 1;
     if (keys['s'] || keys['arrowdown']) my += 1;
@@ -433,7 +418,6 @@
 
     if (mouse.down || keys[' ']) shoot();
 
-    // bullets
     for (let i = bullets.length - 1; i >= 0; i--) {
       const b = bullets[i];
       b.x += b.vx; b.y += b.vy; b.life--;
@@ -456,7 +440,6 @@
       }
     }
 
-    // enemies
     for (let i = enemies.length - 1; i >= 0; i--) {
       const e = enemies[i];
       const d = dist(e, player);
@@ -493,7 +476,6 @@
       }
     }
 
-    // enemy bullets
     for (let i = enemyBullets.length - 1; i >= 0; i--) {
       const b = enemyBullets[i];
       b.x += b.vx; b.y += b.vy; b.life--;
@@ -510,7 +492,6 @@
       }
     }
 
-    // drops
     for (let i = drops.length - 1; i >= 0; i--) {
       const d = drops[i];
       const dd = dist(d, player);
@@ -526,7 +507,6 @@
       }
     }
 
-    // spawn
     if (spawnQueue.length > 0) {
       spawnTimer--;
       if (spawnTimer <= 0) {
@@ -541,7 +521,6 @@
     }
 
     updateParticles();
-
     if (shake > 0) shake *= 0.85;
   }
 
@@ -560,11 +539,8 @@
     burst(e.x, e.y, 16, e.color);
     score += e.type === 'tank' ? 30 : e.type === 'shooter' ? 25 : e.type === 'fast' ? 15 : 10;
     kills++;
-    if (Math.random() < 0.12) {
-      drops.push({ x: e.x, y: e.y, r: 8, type: 'hp', color: '#0f0' });
-    } else if (Math.random() < 0.25) {
-      drops.push({ x: e.x, y: e.y, r: 8, type: 'score', color: '#ff0' });
-    }
+    if (Math.random() < 0.12) drops.push({ x: e.x, y: e.y, r: 8, type: 'hp', color: '#0f0' });
+    else if (Math.random() < 0.25) drops.push({ x: e.x, y: e.y, r: 8, type: 'score', color: '#ff0' });
     enemies.splice(j, 1);
   }
 
@@ -593,15 +569,11 @@
     };
   }
 
-  // ---------- drawing helpers ----------
-  function glow(color, blur) {
-    ctx.shadowBlur = blur;
-    ctx.shadowColor = color;
-  }
+  // ---------- drawing ----------
+  function glow(color, blur) { ctx.shadowBlur = blur; ctx.shadowColor = color; }
   function noGlow() { ctx.shadowBlur = 0; }
 
   function drawCity() {
-    // sky gradient
     const g = ctx.createLinearGradient(0, 0, 0, H);
     g.addColorStop(0, '#0a0a1a');
     g.addColorStop(0.5, '#12081c');
@@ -609,7 +581,6 @@
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, W, H);
 
-    // moon / neon sun
     ctx.save();
     glow('#f0f', 40);
     ctx.fillStyle = 'rgba(255,0,255,0.15)';
@@ -618,25 +589,21 @@
     ctx.fill();
     ctx.restore();
 
-    // buildings
     for (const b of city) {
-      const baseY = H;
-      const bx = b.x;
-      const by = baseY - b.h;
+      const by = H - b.h;
       ctx.fillStyle = b.color;
-      ctx.fillRect(bx, by, b.w, b.h);
-      // windows
+      ctx.fillRect(b.x, by, b.w, b.h);
       ctx.fillStyle = Math.random() < 0.5 ? 'rgba(0,255,255,0.25)' : 'rgba(255,0,255,0.2)';
       for (let wy = 0; wy < b.windows; wy++) {
         for (let wx = 0; wx < 3; wx++) {
-          if ((Math.sin(wx * 12.9898 + wy * 78.233 + b.x) * 43758.5453) % 1 > 0.35) {
-            ctx.fillRect(bx + 8 + wx * (b.w - 16) / 3, by + 8 + wy * 18, 6, 9);
+          const n = Math.sin(wx * 12.9898 + wy * 78.233 + b.x) * 43758.5453;
+          if ((n - Math.floor(n)) > 0.35) {
+            ctx.fillRect(b.x + 8 + wx * (b.w - 16) / 3, by + 8 + wy * 18, 6, 9);
           }
         }
       }
-      // neon top
       ctx.fillStyle = 'rgba(0,255,255,0.4)';
-      ctx.fillRect(bx, by, b.w, 2);
+      ctx.fillRect(b.x, by, b.w, 2);
     }
   }
 
@@ -660,36 +627,49 @@
     ctx.save();
     ctx.globalAlpha = 0.06;
     ctx.fillStyle = '#0ff';
-    for (let y = 0; y < H; y += 4) {
-      ctx.fillRect(0, y, W, 1);
-    }
+    for (let y = 0; y < H; y += 4) ctx.fillRect(0, y, W, 1);
     ctx.restore();
   }
 
-  // ---------- character drawing ----------
-  function drawPlayer(p) {
+  function drawHumanoid(x, y, aim, color, walk, scale, opts) {
+    opts = opts || {};
     ctx.save();
-    ctx.translate(p.x, p.y);
+    ctx.translate(x, y);
+    ctx.scale(scale, scale);
 
     // shadow
     ctx.fillStyle = 'rgba(0,0,0,0.5)';
     ctx.beginPath();
-    ctx.ellipse(0, p.r + 6, p.r * 0.9, 4, 0, 0, TAU);
+    ctx.ellipse(0, 18, 12, 4, 0, 0, TAU);
     ctx.fill();
 
-    ctx.rotate(p.aim);
+    ctx.rotate(aim);
 
-    // legs (animated)
-    const legPhase = Math.sin(p.walk) * 0.5;
-    ctx.strokeStyle = '#0aa';
+    // legs
+    const lp = Math.sin(walk) * 6;
+    ctx.strokeStyle = opts.legColor || color;
     ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.moveTo(-4, 6);
-    ctx.lineTo(-4 + legPhase * 6, 14);
-    ctx.moveTo(4, 6);
-    ctx.lineTo(4 - legPhase * 6, 14);
+    ctx.moveTo(-3, 6); ctx.lineTo(-3 + lp, 16);
+    ctx.moveTo(3, 6);  ctx.lineTo(3 - lp, 16);
     ctx.stroke();
 
-    // body / jacket
-    glow('#0ff', 14);
-    ctx.fillStyle = p.invuln > 0
+    // body
+    glow(color, 12);
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(-7, -6); ctx.lineTo(7, -6); ctx.lineTo(6, 7); ctx.lineTo(-6, 7);
+    ctx.closePath();
+    ctx.fill();
+    noGlow();
+
+    // head
+    ctx.fillStyle = opts.headColor || '#111';
+    ctx.beginPath();
+    ctx.arc(0, -10, 5, 0, TAU);
+    ctx.fill();
+    // visor
+    ctx.fillStyle = opts.visorColor || '#0ff';
+    ctx.fillRect(-4, -11, 8, 2);
+
+    // arm
